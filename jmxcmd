@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# 'jcmd over JMX' for this JRE-only image. E.g.:
+#   jmxcmd                                                  # list the commands
+#   jmxcmd Thread.print
+#   jmxcmd Thread.dump_to_file -format=json /data/threads.json   # including virtual threads
+# Started with a small heap: it may well be needed when the pod is near its memory limit.
+port=${JMX_PORT:-$(bash /usr/local/catalina-base/bin/jmx.sh)}
+exec java -Xmx32m -Xss512k -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -XX:-UsePerfData -cp /scripts JmxCmd "localhost:${port}" "$@"
