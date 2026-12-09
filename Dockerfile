@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1-labs
 
-FROM tomcat:11.0.29-jre25-temurin-resolute
+FROM tomcat:11.0.30-jre25-temurin-resolute
 LABEL maintainer="digitaal-techniek@vpro.nl,michiel@mmprogrami.nl"
 LABEL org.opencontainers.image.source=https://github.com/vpro/tomcat
 LABEL org.opencontainers.image.description="An extension of the official Tomcat 11 image with some extra configuration, tools and ON BUILD commands for single war deployments"
@@ -119,6 +119,8 @@ ENV MONITORING_HAS_SCRIPTS=true
 ENV PATH=/scripts:$PATH
 
 COPY parse_tomcat_access_logs.pl /scripts
+# jcmd over jmx (the image is JRE only, so there is no jcmd/jstack). See README.
+COPY --chmod=755 jmxcmd JmxCmd.class /scripts/
 
 VOLUME "/data" "/conf"
 # note that this is unused in helm, it then uses container.command

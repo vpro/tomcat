@@ -10,7 +10,10 @@ help:     ## Show this help.
 	@sed -n 's/^##//p' $(MAKEFILE_LIST)
 	@grep -E '^[/%a-zA-Z._-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
 
-docker: ImportCertificates.class ## Builds the image locally
+JmxCmd.class: JmxCmd.java ## Compiles 'jcmd over jmx'
+	javac --release 25 $<
+
+docker: ImportCertificates.class JmxCmd.class ## Builds the image locally
 	docker build --build-arg CI_COMMIT_REF_NAME=`git branch --show-current` --build-arg CI_COMMIT_SHA=`git rev-parse HEAD` --build-arg PROJECT_VERSION=`git rev-parse HEAD`  -t $(IMAGE) .
 
 dockertest: ## Builds test image locally

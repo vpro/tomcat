@@ -53,6 +53,34 @@ which then can be build this way:
 ~/npo/api/trunk$ docker build --build-arg PROJECT_VERSION=`mvn help:evaluate -Dexpression=project.version -q -DforceStdout` -t api-server api-server
 ----
 
+== Diagnostics: no jcmd/jstack, use `jmxcmd`
+
+The image is based on a JRE, so `jcmd`, `jstack` and `jhsdb` are _not_ available in the containers. All `jcmd` commands are available via JMX though (the `com.sun.management:type=DiagnosticCommand` MBean), and `jmxcmd` (on the `PATH`) invokes them by their jcmd names and arguments:
+
+[source,bash]
+----
+oc exec media-0 -- jmxcmd                         # list the available commands
+oc exec media-0 -- jmxcmd Thread.print            # like jstack
+oc exec media-0 -- jmxcmd Thread.dump_to_file -format=json /data/threads.json   # including virtual threads
+oc exec media-0 -- jmxcmd GC.heap_info
+----
+
+It starts a second (small, `-Xmx32m`) JVM in the container.
+
+JMX is unauthenticated, and therefore only listens on `127.0.0.1` (set `JMX_HOST` to change that), on port `3000` + pod number (`+100` on acc, `+200` on test), see `catalina_base/bin/jmx.sh`. From outside the container, use a port forward and a local JDK:
+
+[source,bash]
+----
+oc port-forward media-0 3000:3000 &
+java JmxCmd.java localhost:3000 Thread.print
+----
+
+Furthermore:
+
+* `kill -3 $(cat /tmp/tomcat.pid)` prints a thread dump to stdout (without virtual threads).
+* The health endpoint of vpro-shared-monitoring dumps threads itself when the application seems unresponsive, to `/data/threads-<time>.txt` (and, in newer versions, including virtual threads to `/data/threads-<time>-all.json`).
+* The access log (`logs/tomcat_access.log`) ends with the duration in ms and the thread name, so requests can be matched with threads in a dump.
+
 == Versions
 
 |===

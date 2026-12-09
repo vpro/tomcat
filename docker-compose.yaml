@@ -9,6 +9,8 @@ services:
       CATALINA_ARGS: run
       POD_NAME: test-compose-0
       JMX_PORT: 3600
+      # reachable via the port mapping below
+      JMX_HOST: 0.0.0.0
       # set this to empty string to disable to unuse the virtual threads executor
       #TOMCAT_EXECUTOR: ""
     ports:

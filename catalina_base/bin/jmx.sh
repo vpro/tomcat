@@ -19,7 +19,11 @@ if [[ "$POD_NAMESPACE" == *test ]]; then
   JMX_PORT=$((JMX_PORT + 200))
 fi
 
-POD_NAME=$(hostname)
+POD_NAME=${POD_NAME:-$(hostname)}
 POD_NUMBER=${POD_NAME##*-}
+# outside kubernetes (e.g. plain docker, where the hostname is the container id) there may be no pod number
+if ! [[ "$POD_NUMBER" =~ ^[0-9]+$ ]]; then
+  POD_NUMBER=0
+fi
 JMX_PORT=$((JMX_PORT + POD_NUMBER))
 echo $JMX_PORT
