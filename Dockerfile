@@ -90,6 +90,8 @@ COPY .binbash .bashrc .exrc .psqlrc /
 COPY inputrc bash.bashrc /etc/
 
 
+# /usr/bin/pebble (Canonical's service manager, a Go binary) comes with the ubuntu base image, but isn't used:
+# tomcat is started by start.sh. Removed, so that it doesn't bring CVEs of Go (e.g. CVE-2026-97044) into the image.
 RUN  keytool -list -cacerts > /tmp/cacerts.before && \
      bash -e /tmp/importcerts.sh && \
      keytool -list -cacerts > /tmp/cacerts.after && \
@@ -98,6 +100,7 @@ RUN  keytool -list -cacerts > /tmp/cacerts.before && \
      apt-get -y upgrade && \
      apt-get -qq -y install --no-install-recommends less ncal procps curl rsync dnsutils netcat-openbsd apache2-utils vim-tiny psmisc inotify-tools gawk file unzip && \
      rm -rf /var/lib/apt/lists/* && \
+     rm -rf /usr/bin/pebble /var/lib/pebble && \
      mkdir -p /conf && \
      chmod 755 /conf && \
      echo  Setting up timezone and stuff && \
