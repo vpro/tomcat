@@ -184,10 +184,11 @@ ONBUILD RUN if [ -n "${JARS_TO_SCAN:-}" ]; then \
   fi
 
 
-ONBUILD ADD target/*${PROJECT_VERSION}.war /tmp/app.war
-
+# The war is bind mounted (not ADD-ed), so that it is not in a layer of the image too: only the unpacked
+# application is. With ADD, the war was in the image twice (packed and unpacked), which made every push about
+# twice as large. Mounted outside /tmp, because of the 'rm -rf /tmp/*' below.
 # if clustering, it also makes some sense to have a peristent work dir (to write sessions in)
-ONBUILD RUN (\
+ONBUILD RUN --mount=type=bind,source=target,target=/build/target (\
      if [ -z "$CONTEXT" ] ; then \
         CONTEXT=ROOT; \
      fi && \
@@ -195,8 +196,9 @@ ONBUILD RUN (\
      mkdir -p ${CONTEXT} && \
      chmod 755 ${CONTEXT} && \
      cd ${CONTEXT} && \
-     unzip -q /tmp/app.war && \
-     rm /tmp/app.war &&\
+     wars=$(ls /build/target/*${PROJECT_VERSION}.war) && \
+     if [ $(echo "$wars" | wc -l) -ne 1 ] ; then echo "Expected exactly one war for ${PROJECT_VERSION} in target/: $wars" ; exit 1 ; fi && \
+     unzip -q "$wars" && \
      (cd ${CATALINA_BASE} && rm -r work && mkdir /data/work && chmod 2775 /data/work && ln -s /data/work work) && \
      if [ "$CLUSTERING" == "true" ] ; then  \
          cp -f /tmp/clustering/context.xml ${CATALINA_BASE}/conf/context.xml && \
